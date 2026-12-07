@@ -1,5 +1,7 @@
 # Day 1: Dusty Shed
 
+Interactive picture of the solution: open [`visualization.html`](visualization.html) in a browser.
+
 The input is a list of IDs, one per line. Both parts count how often each ID
 appears and multiply three of them together.
 

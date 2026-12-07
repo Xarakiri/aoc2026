@@ -1,5 +1,7 @@
 # Day 4: Perilous Pier
 
+Interactive picture of the solution: open [`visualization.html`](visualization.html) in a browser.
+
 Each line is a barcode of colours (`roygbv`) with `?` for unreadable positions.
 The printer repeats a list of instructions until the barcode is long enough.
 Find the shortest list that matches every known colour, and add up the lengths.

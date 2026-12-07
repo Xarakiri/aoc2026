@@ -1,5 +1,7 @@
 # Day 2: Fulminating Farmland
 
+Interactive picture of the solution: open [`visualization.html`](visualization.html) in a browser.
+
 The waypoints repeat `roygbv` forever and the robot starts on red. The program
 is a string of colours; for each one the robot moves to the next waypoint of
 that colour.

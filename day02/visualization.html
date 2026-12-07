@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Day 2: Fulminating Farmland · AoC 2026 in SQL</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: a sticky day bar over one column of day sections; each section puts the editable puzzle input beside its picture, stacking on phones. */
+:root {
+  --bg: #f4f6fa;
+  --surface: #ffffff;
+  --sunk: #eceff5;
+  --fg: #1a2030;
+  --muted: #5a6478;
+  --line: #d6dbe5;
+  --accent: #2d58cf;
+  --accent-2: #c4470f;
+  --ok: #1d8548;
+  --bad: #c62828;
+  --tree: #2b7a49;
+  --c-r: #d63a3a; --c-o: #e8781a; --c-y: #d4a608; --c-g: #2e9650; --c-b: #2d6bcc; --c-v: #7c4dc2;
+  --on-color: #ffffff;
+  --display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #10131a; --surface: #171b24; --sunk: #1e2330; --fg: #e5e9f1; --muted: #98a2b6; --line: #2c3343;
+    --accent: #84a2ff; --accent-2: #ff9b5e; --ok: #4fc483; --bad: #ff6f6f; --tree: #5cc387;
+    --c-r: #ec5858; --c-o: #f39a3c; --c-y: #e9c43a; --c-g: #4cbc73; --c-b: #5b93ef; --c-v: #a27ce8;
+    --on-color: #10131a;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #10131a; --surface: #171b24; --sunk: #1e2330; --fg: #e5e9f1; --muted: #98a2b6; --line: #2c3343;
+  --accent: #84a2ff; --accent-2: #ff9b5e; --ok: #4fc483; --bad: #ff6f6f; --tree: #5cc387;
+  --c-r: #ec5858; --c-o: #f39a3c; --c-y: #e9c43a; --c-g: #4cbc73; --c-b: #5b93ef; --c-v: #a27ce8;
+  --on-color: #10131a;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg);
+  font: 15px/1.55 var(--body);
+}
+body::before {
+  content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px);
+  z-index: 10; background: var(--surface);
+}
+.wrap {
+  max-width: 1080px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+h1, h2, h3 { font-family: var(--display); text-wrap: balance; margin: 0; line-height: 1.15; }
+code, pre, .mono { font-family: var(--mono); }
+
+/* top bar */
+.bar {
+  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5;
+  background: var(--surface); border-bottom: 1px solid var(--line);
+}
+.bar .wrap { display: flex; align-items: center; gap: 20px; padding-block: 10px; flex-wrap: wrap; }
+.bar h1 { font-size: 17px; font-weight: 700; letter-spacing: 0.01em; }
+.bar h1 span { color: var(--muted); font-weight: 500; }
+.bar nav { display: flex; gap: 4px; flex-wrap: wrap; }
+.bar nav a {
+  font: 500 13px var(--mono); color: var(--muted); text-decoration: none;
+  padding: 4px 10px; border-radius: 6px;
+}
+.bar nav a:hover, .bar nav a:focus-visible { color: var(--fg); background: var(--sunk); outline: none; }
+
+.intro { padding-block: 28px 8px; max-width: 68ch; color: var(--muted); }
+.intro p { margin: 0; }
+
+/* day section */
+.day { padding-block: 36px; border-bottom: 1px solid var(--line); scroll-margin-top: 64px; }
+.day-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 24px; align-items: end; margin-bottom: 18px; }
+.eyebrow { font: 600 12px var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+.day-head h2 { font-size: 30px; font-weight: 700; margin-top: 2px; }
+.day-head p { margin: 6px 0 0; color: var(--muted); max-width: 62ch; }
+.yours { display: flex; gap: 8px; flex-wrap: wrap; }
+.yours div {
+  font: 13px var(--mono); padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px;
+  background: var(--surface); font-variant-numeric: tabular-nums;
+}
+.yours b { font-weight: 600; }
+.yours small { display: block; color: var(--muted); font-size: 11px; letter-spacing: 0.05em; text-transform: uppercase; }
+
+.work { display: grid; grid-template-columns: minmax(220px, 300px) 1fr; gap: 20px; align-items: start; }
+@media (max-width: 760px) { .work { grid-template-columns: 1fr; } }
+.side { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.side label { font: 600 12px var(--mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+textarea, input[type="text"] {
+  width: 100%; font: 14px/1.4 var(--mono); color: var(--fg); background: var(--surface);
+  border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; resize: vertical;
+}
+textarea:focus, input:focus, button:focus-visible, select:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.presets { display: flex; flex-wrap: wrap; gap: 6px; }
+button, select {
+  font: 13px var(--mono); color: var(--fg); background: var(--surface);
+  border: 1px solid var(--line); border-radius: 6px; padding: 5px 9px; cursor: pointer;
+}
+button:hover { border-color: var(--accent); }
+button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+.hint { font-size: 13px; color: var(--muted); margin: 0; }
+
+.panel {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
+  padding: 16px; min-width: 0; display: flex; flex-direction: column; gap: 14px;
+}
+.scroll { overflow-x: auto; }
+.scroll svg { display: block; }
+.result { font: 14px/1.6 var(--mono); font-variant-numeric: tabular-nums; }
+.result .tag {
+  display: inline-block; font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;
+  padding: 1px 7px; border-radius: 4px; margin-right: 8px; color: var(--surface);
+}
+.tag.p1 { background: var(--accent); }
+.tag.p2 { background: var(--accent-2); }
+.result b { font-weight: 600; }
+.note { font-size: 13px; color: var(--muted); margin: 0; }
+.warn { color: var(--bad); }
+.rowhead { font: 600 12px var(--mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); margin: 0 0 4px; }
+
+details { margin-top: 16px; }
+summary { cursor: pointer; font: 500 13px var(--mono); color: var(--muted); }
+summary:hover { color: var(--fg); }
+pre.sql {
+  margin: 10px 0 0; padding: 14px; background: var(--sunk); border-radius: 8px;
+  overflow-x: auto; font-size: 13px; line-height: 1.5;
+}
+
+/* svg text */
+svg text { font-family: var(--mono); fill: var(--fg); }
+svg .muted { fill: var(--muted); }
+
+/* day 2 sequence chips */
+.chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.chip {
+  font: 12px var(--mono); display: inline-flex; align-items: center; gap: 4px;
+  padding: 2px 6px 2px 3px; border-radius: 5px; background: var(--sunk); font-variant-numeric: tabular-nums;
+}
+.dot {
+  width: 16px; height: 16px; border-radius: 50%; display: inline-grid; place-items: center;
+  font-size: 10px; font-weight: 600; color: var(--on-color);
+}
+
+/* day 3 controls */
+.controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.controls .status { font: 13px var(--mono); color: var(--muted); }
+
+/* day 4 */
+.codes { display: flex; flex-direction: column; gap: 4px; }
+.codes button { display: flex; justify-content: space-between; gap: 12px; text-align: left; }
+.codes button span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.plist { display: flex; flex-wrap: wrap; gap: 4px; }
+.plist button { min-width: 34px; padding: 3px 6px; font-size: 12px; }
+.plist button.fail { color: var(--bad); }
+.plist button.okp { color: var(--ok); border-color: var(--ok); }
+.plist button[aria-pressed="true"] { color: var(--surface); }
+.plist button.fail[aria-pressed="true"] { background: var(--bad); border-color: var(--bad); }
+.plist button.okp[aria-pressed="true"] { background: var(--ok); border-color: var(--ok); }
+.fold-wrap { max-height: 380px; overflow: auto; }
+
+footer { padding-block: 28px 40px; color: var(--muted); font-size: 13px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .anim { transition: opacity .2s; }
+}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <!-- DAY 2 -->
+  <section class="day" id="day2">
+    <div class="day-head">
+      <div>
+        <div class="eyebrow">Day 2</div>
+        <h2>Fulminating Farmland</h2>
+        <p>Waypoints repeat <code>roygbv</code> forever. Each instruction sends the robot to the next waypoint of that colour. Part 2 reorders the instructions so every move is as long as it can be.</p>
+      </div>
+      <div class="yours">
+        <div><small>Your part 1</small><b>3865</b></div>
+        <div><small>Your part 2</small><b>6271</b></div>
+      </div>
+    </div>
+    <div class="work">
+      <div class="side">
+        <label for="d2-in">Program</label>
+        <input type="text" id="d2-in" spellcheck="false" autocomplete="off">
+        <div class="presets" id="d2-presets"></div>
+        <p class="hint">Only the letters r o y g b v count. Distance to a colour is <code>(to − from + 5) % 6 + 1</code>, so the same colour costs 6.</p>
+      </div>
+      <div class="panel">
+        <div>
+          <p class="rowhead">Part 1: as written</p>
+          <div class="scroll" id="d2-p1"></div>
+          <div class="chips" id="d2-p1-chips"></div>
+        </div>
+        <div>
+          <p class="rowhead">Part 2: greedy order (runs of r, v, b, g, y, o)</p>
+          <div class="scroll" id="d2-p2"></div>
+          <div class="chips" id="d2-p2-chips"></div>
+        </div>
+        <div class="result" id="d2-result"></div>
+      </div>
+    </div>
+    <details>
+      <summary>SQL (part 2)</summary>
+<pre class="sql">WITH counts AS (
+  SELECT strpos('roygbv', c) - 1 AS color, count(*) AS cnt
+  FROM (SELECT string_agg(line, '') AS program FROM lines),
+       string_to_table(program, NULL) AS c
+  GROUP BY 1
+),
+runs AS (
+  SELECT color, cnt,
+         lag(color, 1, 0) OVER (ORDER BY (6 - color) % 6) AS prev
+  FROM counts
+)
+SELECT sum((color - prev + 5) % 6 + 1 + 6 * (cnt - 1)) AS answer
+FROM runs;</pre>
+    </details>
+  </section>
+  <footer>Open this file in a browser. The picture and answers are computed in the page the same way <code>part1.sql</code> and <code>part2.sql</code> compute them, using the puzzle's examples. Edit the input to try your own.</footer>
+</main>
+<script>
+const $ = s => document.querySelector(s);
+const COLORS = 'roygbv';
+const colVar = ch => `var(--c-${ch})`;
+const fmt = n => n.toLocaleString('en-US');
+
+
+(function () {
+  const PRESETS = ['obbvb', 'roygbv', 'vbgyor', 'vvvvvv', 'rybryb', 'vrvbvg', 'groovyyoyo'];
+  const inp = $('#d2-in');
+  inp.value = 'rybryb';
+  const pre = $('#d2-presets');
+  PRESETS.forEach(p => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = p;
+    b.onclick = () => { inp.value = p; render(); };
+    pre.appendChild(b);
+  });
+  inp.oninput = render;
+
+  const dist = (from, to) => ((to - from + 5) % 6) + 1;
+
+  function walk(prog) {
+    let pos = 0; const moves = [];
+    for (const ch of prog) {
+      const d = dist(pos % 6, COLORS.indexOf(ch));
+      moves.push({ ch, from: pos, to: pos + d, d });
+      pos += d;
+    }
+    return moves;
+  }
+  function greedy(prog) {
+    const cnt = {}; for (const ch of prog) cnt[ch] = (cnt[ch] || 0) + 1;
+    let cur = 0, out = '';
+    for (let k = 0; k < prog.length; k++) {
+      for (let d = 6; d >= 1; d--) {
+        const ch = COLORS[(cur + d) % 6];
+        if (cnt[ch]) { cnt[ch]--; out += ch; cur = (cur + d) % 6; break; }
+      }
+    }
+    return out;
+  }
+  function strip(moves) {
+    const total = moves.length ? moves[moves.length - 1].to : 0;
+    if (total > 400) return `<p class="note">Too long to draw (${total} waypoints).</p>`;
+    const step = 24, pad = 14, base = 92, W = pad * 2 + total * step + 4, H = base + 20;
+    const visited = new Set(moves.map(m => m.to));
+    let s = `<svg width="${Math.max(W, 200)}" height="${H}" viewBox="0 0 ${Math.max(W, 200)} ${H}" role="img" aria-label="Robot path along the waypoints">`;
+    moves.forEach(m => {
+      const x0 = pad + m.from * step, x1 = pad + m.to * step, mx = (x0 + x1) / 2, top = base - 14 - m.d * 10;
+      s += `<path d="M${x0} ${base - 9} Q${mx} ${top} ${x1} ${base - 9}" fill="none" stroke="${colVar(m.ch)}" stroke-width="2"/>`;
+      s += `<text x="${mx}" y="${(base - 9 + top) / 2 - 2}" font-size="11" font-weight="600" text-anchor="middle">${m.d}</text>`;
+    });
+    for (let p = 0; p <= total; p++) {
+      const ch = COLORS[p % 6], x = pad + p * step, on = visited.has(p) || p === 0;
+      s += `<circle cx="${x}" cy="${base}" r="${on ? 9 : 6}" fill="${colVar(ch)}" opacity="${on ? 1 : 0.35}"/>`;
+      if (on) s += `<text x="${x}" y="${base + 3.5}" font-size="10" font-weight="600" text-anchor="middle" style="fill:var(--on-color)">${ch}</text>`;
+    }
+    return s + '</svg>';
+  }
+  const chips = moves => moves.map(m =>
+    `<span class="chip"><span class="dot" style="background:${colVar(m.ch)}">${m.ch}</span>${m.d}</span>`).join('');
+
+  function render() {
+    const prog = inp.value.toLowerCase().replace(/[^roygbv]/g, '');
+    const m1 = walk(prog), g = greedy(prog), m2 = walk(g);
+    const sum = ms => ms.reduce((a, m) => a + m.d, 0);
+    $('#d2-p1').innerHTML = strip(m1);
+    $('#d2-p2').innerHTML = strip(m2);
+    $('#d2-p1-chips').innerHTML = chips(m1);
+    $('#d2-p2-chips').innerHTML = chips(m2);
+    $('#d2-result').innerHTML = prog ?
+      `<div><span class="tag p1">Part 1</span>${prog} → <b>${sum(m1)}</b></div>` +
+      `<div><span class="tag p2">Part 2</span>${g} → <b>${sum(m2)}</b></div>` +
+      `<p class="note">Arcs are moves, labelled with their distance. The robot starts on the red waypoint at the left.</p>`
+      : `<p class="note">Type a program using r o y g b v.</p>`;
+  }
+  render();
+})();
+
+</script>
+</body>
+</html>

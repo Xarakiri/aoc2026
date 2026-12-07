@@ -1,5 +1,7 @@
 # Day 3: Foggy Forest
 
+Interactive picture of the solution: open [`visualization.html`](visualization.html) in a browser.
+
 The input is a grid of trees (`#`) and ground (`.`). Count the squares whose
 four corners are all trees.
 

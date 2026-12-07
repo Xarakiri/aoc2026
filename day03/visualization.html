@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Day 3: Foggy Forest · AoC 2026 in SQL</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: a sticky day bar over one column of day sections; each section puts the editable puzzle input beside its picture, stacking on phones. */
+:root {
+  --bg: #f4f6fa;
+  --surface: #ffffff;
+  --sunk: #eceff5;
+  --fg: #1a2030;
+  --muted: #5a6478;
+  --line: #d6dbe5;
+  --accent: #2d58cf;
+  --accent-2: #c4470f;
+  --ok: #1d8548;
+  --bad: #c62828;
+  --tree: #2b7a49;
+  --c-r: #d63a3a; --c-o: #e8781a; --c-y: #d4a608; --c-g: #2e9650; --c-b: #2d6bcc; --c-v: #7c4dc2;
+  --on-color: #ffffff;
+  --display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #10131a; --surface: #171b24; --sunk: #1e2330; --fg: #e5e9f1; --muted: #98a2b6; --line: #2c3343;
+    --accent: #84a2ff; --accent-2: #ff9b5e; --ok: #4fc483; --bad: #ff6f6f; --tree: #5cc387;
+    --c-r: #ec5858; --c-o: #f39a3c; --c-y: #e9c43a; --c-g: #4cbc73; --c-b: #5b93ef; --c-v: #a27ce8;
+    --on-color: #10131a;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #10131a; --surface: #171b24; --sunk: #1e2330; --fg: #e5e9f1; --muted: #98a2b6; --line: #2c3343;
+  --accent: #84a2ff; --accent-2: #ff9b5e; --ok: #4fc483; --bad: #ff6f6f; --tree: #5cc387;
+  --c-r: #ec5858; --c-o: #f39a3c; --c-y: #e9c43a; --c-g: #4cbc73; --c-b: #5b93ef; --c-v: #a27ce8;
+  --on-color: #10131a;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg);
+  font: 15px/1.55 var(--body);
+}
+body::before {
+  content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px);
+  z-index: 10; background: var(--surface);
+}
+.wrap {
+  max-width: 1080px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+h1, h2, h3 { font-family: var(--display); text-wrap: balance; margin: 0; line-height: 1.15; }
+code, pre, .mono { font-family: var(--mono); }
+
+/* top bar */
+.bar {
+  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5;
+  background: var(--surface); border-bottom: 1px solid var(--line);
+}
+.bar .wrap { display: flex; align-items: center; gap: 20px; padding-block: 10px; flex-wrap: wrap; }
+.bar h1 { font-size: 17px; font-weight: 700; letter-spacing: 0.01em; }
+.bar h1 span { color: var(--muted); font-weight: 500; }
+.bar nav { display: flex; gap: 4px; flex-wrap: wrap; }
+.bar nav a {
+  font: 500 13px var(--mono); color: var(--muted); text-decoration: none;
+  padding: 4px 10px; border-radius: 6px;
+}
+.bar nav a:hover, .bar nav a:focus-visible { color: var(--fg); background: var(--sunk); outline: none; }
+
+.intro { padding-block: 28px 8px; max-width: 68ch; color: var(--muted); }
+.intro p { margin: 0; }
+
+/* day section */
+.day { padding-block: 36px; border-bottom: 1px solid var(--line); scroll-margin-top: 64px; }
+.day-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 24px; align-items: end; margin-bottom: 18px; }
+.eyebrow { font: 600 12px var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+.day-head h2 { font-size: 30px; font-weight: 700; margin-top: 2px; }
+.day-head p { margin: 6px 0 0; color: var(--muted); max-width: 62ch; }
+.yours { display: flex; gap: 8px; flex-wrap: wrap; }
+.yours div {
+  font: 13px var(--mono); padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px;
+  background: var(--surface); font-variant-numeric: tabular-nums;
+}
+.yours b { font-weight: 600; }
+.yours small { display: block; color: var(--muted); font-size: 11px; letter-spacing: 0.05em; text-transform: uppercase; }
+
+.work { display: grid; grid-template-columns: minmax(220px, 300px) 1fr; gap: 20px; align-items: start; }
+@media (max-width: 760px) { .work { grid-template-columns: 1fr; } }
+.side { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.side label { font: 600 12px var(--mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+textarea, input[type="text"] {
+  width: 100%; font: 14px/1.4 var(--mono); color: var(--fg); background: var(--surface);
+  border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; resize: vertical;
+}
+textarea:focus, input:focus, button:focus-visible, select:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.presets { display: flex; flex-wrap: wrap; gap: 6px; }
+button, select {
+  font: 13px var(--mono); color: var(--fg); background: var(--surface);
+  border: 1px solid var(--line); border-radius: 6px; padding: 5px 9px; cursor: pointer;
+}
+button:hover { border-color: var(--accent); }
+button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+.hint { font-size: 13px; color: var(--muted); margin: 0; }
+
+.panel {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
+  padding: 16px; min-width: 0; display: flex; flex-direction: column; gap: 14px;
+}
+.scroll { overflow-x: auto; }
+.scroll svg { display: block; }
+.result { font: 14px/1.6 var(--mono); font-variant-numeric: tabular-nums; }
+.result .tag {
+  display: inline-block; font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;
+  padding: 1px 7px; border-radius: 4px; margin-right: 8px; color: var(--surface);
+}
+.tag.p1 { background: var(--accent); }
+.tag.p2 { background: var(--accent-2); }
+.result b { font-weight: 600; }
+.note { font-size: 13px; color: var(--muted); margin: 0; }
+.warn { color: var(--bad); }
+.rowhead { font: 600 12px var(--mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); margin: 0 0 4px; }
+
+details { margin-top: 16px; }
+summary { cursor: pointer; font: 500 13px var(--mono); color: var(--muted); }
+summary:hover { color: var(--fg); }
+pre.sql {
+  margin: 10px 0 0; padding: 14px; background: var(--sunk); border-radius: 8px;
+  overflow-x: auto; font-size: 13px; line-height: 1.5;
+}
+
+/* svg text */
+svg text { font-family: var(--mono); fill: var(--fg); }
+svg .muted { fill: var(--muted); }
+
+/* day 2 sequence chips */
+.chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.chip {
+  font: 12px var(--mono); display: inline-flex; align-items: center; gap: 4px;
+  padding: 2px 6px 2px 3px; border-radius: 5px; background: var(--sunk); font-variant-numeric: tabular-nums;
+}
+.dot {
+  width: 16px; height: 16px; border-radius: 50%; display: inline-grid; place-items: center;
+  font-size: 10px; font-weight: 600; color: var(--on-color);
+}
+
+/* day 3 controls */
+.controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.controls .status { font: 13px var(--mono); color: var(--muted); }
+
+/* day 4 */
+.codes { display: flex; flex-direction: column; gap: 4px; }
+.codes button { display: flex; justify-content: space-between; gap: 12px; text-align: left; }
+.codes button span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.plist { display: flex; flex-wrap: wrap; gap: 4px; }
+.plist button { min-width: 34px; padding: 3px 6px; font-size: 12px; }
+.plist button.fail { color: var(--bad); }
+.plist button.okp { color: var(--ok); border-color: var(--ok); }
+.plist button[aria-pressed="true"] { color: var(--surface); }
+.plist button.fail[aria-pressed="true"] { background: var(--bad); border-color: var(--bad); }
+.plist button.okp[aria-pressed="true"] { background: var(--ok); border-color: var(--ok); }
+.fold-wrap { max-height: 380px; overflow: auto; }
+
+footer { padding-block: 28px 40px; color: var(--muted); font-size: 13px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .anim { transition: opacity .2s; }
+}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <!-- DAY 3 -->
+  <section class="day" id="day3">
+    <div class="day-head">
+      <div>
+        <div class="eyebrow">Day 3</div>
+        <h2>Foggy Forest</h2>
+        <p>Count squares whose four corners are trees. Part 1 counts squares lined up with the grid; part 2 also counts tilted ones. Each square is found from its one side that points right and not up.</p>
+      </div>
+      <div class="yours">
+        <div><small>Your part 1</small><b>392</b></div>
+        <div><small>Your part 2</small><b>1976</b></div>
+      </div>
+    </div>
+    <div class="work">
+      <div class="side">
+        <label for="d3-in">Map</label>
+        <textarea id="d3-in" rows="8" spellcheck="false"></textarea>
+        <label for="d3-preset">Puzzle examples</label>
+        <select id="d3-preset"></select>
+      </div>
+      <div class="panel">
+        <div class="controls">
+          <button type="button" id="d3-prev" aria-label="Previous square">◀</button>
+          <button type="button" id="d3-next" aria-label="Next square">▶</button>
+          <button type="button" id="d3-all" aria-pressed="false">Show all</button>
+          <span class="status" id="d3-status"></span>
+        </div>
+        <div class="scroll" id="d3-grid"></div>
+        <div class="result" id="d3-result"></div>
+      </div>
+    </div>
+    <details>
+      <summary>SQL (part 2)</summary>
+<pre class="sql">SELECT count(*) AS answer
+FROM trees a
+JOIN trees b ON b.c &gt; a.c AND b.r &gt;= a.r
+JOIN trees c ON c.r = b.r - (b.c - a.c) AND c.c = b.c + (b.r - a.r)
+JOIN trees d ON d.r = a.r - (b.c - a.c) AND d.c = a.c + (b.r - a.r);</pre>
+    </details>
+  </section>
+  <footer>Open this file in a browser. The picture and answers are computed in the page the same way <code>part1.sql</code> and <code>part2.sql</code> compute them, using the puzzle's examples. Edit the input to try your own.</footer>
+</main>
+<script>
+const $ = s => document.querySelector(s);
+const COLORS = 'roygbv';
+const colVar = ch => `var(--c-${ch})`;
+const fmt = n => n.toLocaleString('en-US');
+
+
+(function () {
+  const PRESETS = [
+    ['5 squares, grid-aligned', '#.#.#\n.....\n#.#.#\n.....\n#.#.#'],
+    ['6 squares, tilted lattice', '..#....\n....#..\n.#....#\n...#...\n#....#.\n..#....\n....#..'],
+    ['6 squares, 3×3 posts', '#..#..#\n.......\n.......\n#..#..#\n.......\n.......\n#..#..#'],
+    ['1 tilted square', '....#..\n.......\n#......\n.......\n......#\n.......\n..#....'],
+    ['1 diamond', '..#..\n.....\n#...#\n.....\n..#..'],
+    ['5 squares, mixed', '#.###\n.##.#\n##.##\n.#.#.\n.##.#'],
+    ['196 squares, all trees', '#######\n#######\n#######\n#######\n#######\n#######\n#######'],
+  ];
+  const ta = $('#d3-in'), sel = $('#d3-preset');
+  PRESETS.forEach(([name], i) => { const o = document.createElement('option'); o.value = i; o.textContent = name; sel.appendChild(o); });
+  sel.value = 1; ta.value = PRESETS[1][1];
+  sel.onchange = () => { ta.value = PRESETS[sel.value][1]; idx = 0; render(); };
+  ta.oninput = () => { idx = 0; render(); };
+  let idx = 0, showAll = false, squares = [];
+  $('#d3-prev').onclick = () => { if (squares.length) { idx = (idx - 1 + squares.length) % squares.length; showAll = false; draw(); } };
+  $('#d3-next').onclick = () => { if (squares.length) { idx = (idx + 1) % squares.length; showAll = false; draw(); } };
+  $('#d3-all').onclick = () => { showAll = !showAll; draw(); };
+
+  let rows = [], trees = [];
+  function render() {
+    rows = ta.value.split('\n').map(l => l.trim()).filter(Boolean);
+    trees = [];
+    const set = new Set();
+    rows.forEach((l, r) => [...l].forEach((ch, c) => { if (ch === '#') { trees.push([r, c]); set.add(r * 10000 + c); } }));
+    const has = (r, c) => r >= 0 && c >= 0 && set.has(r * 10000 + c);
+    squares = [];
+    if (trees.length <= 3000) {
+      for (const [ar, ac] of trees) for (const [br, bc] of trees) {
+        const dr = br - ar, dc = bc - ac;
+        if (dc > 0 && dr >= 0 && has(br - dc, bc + dr) && has(ar - dc, ac + dr))
+          squares.push({ pts: [[ar, ac], [br, bc], [br - dc, bc + dr], [ar - dc, ac + dr]], dr, dc });
+      }
+    }
+    // smaller squares first, grid-aligned before tilted
+    squares.sort((a, b) => (a.dr * a.dr + a.dc * a.dc) - (b.dr * b.dr + b.dc * b.dc) || a.dr - b.dr);
+    if (idx >= squares.length) idx = 0;
+    draw();
+  }
+  function draw() {
+    const R = rows.length, C = Math.max(0, ...rows.map(l => l.length));
+    const cell = R * C > 900 ? 14 : 34, pad = 6, W = pad * 2 + C * cell, H = pad * 2 + R * cell;
+    const cx = c => pad + c * cell + cell / 2, cy = r => pad + r * cell + cell / 2;
+    let s = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Tree map with squares">`;
+    rows.forEach((l, r) => { for (let c = 0; c < C; c++) {
+      if (l[c] === '#') {
+        const x = cx(c), y = cy(r), t = cell * 0.32;
+        s += `<path d="M${x} ${y - t} L${x + t * 0.9} ${y + t * 0.7} L${x - t * 0.9} ${y + t * 0.7} Z" fill="var(--tree)"/>`;
+      } else s += `<circle cx="${cx(c)}" cy="${cy(r)}" r="1.6" fill="var(--muted)" opacity="0.5"/>`;
+    } });
+    const poly = (q, strong) => {
+      const color = q.dr === 0 ? 'var(--accent)' : 'var(--accent-2)';
+      const pts = q.pts.map(([r, c]) => `${cx(c)},${cy(r)}`).join(' ');
+      let out = `<polygon points="${pts}" fill="${color}" fill-opacity="${strong ? 0.14 : 0.04}" stroke="${color}" stroke-width="${strong ? 2.5 : 1.2}" stroke-opacity="${strong ? 1 : 0.55}" stroke-linejoin="round"/>`;
+      if (strong) {
+        const [[ar, ac], [br, bc]] = q.pts;
+        out += `<line x1="${cx(ac)}" y1="${cy(ar)}" x2="${cx(bc)}" y2="${cy(br)}" stroke="${color}" stroke-width="5" stroke-linecap="round" opacity="0.5"/>`;
+        q.pts.forEach(([r, c]) => out += `<circle cx="${cx(c)}" cy="${cy(r)}" r="${cell * 0.38}" fill="none" stroke="${color}" stroke-width="2"/>`);
+      }
+      return out;
+    };
+    if (showAll) squares.forEach(q => s += poly(q, false));
+    else if (squares[idx]) s += poly(squares[idx], true);
+    s += '</svg>';
+    $('#d3-grid').innerHTML = s;
+    $('#d3-all').setAttribute('aria-pressed', showAll);
+
+    const q = squares[idx];
+    $('#d3-status').textContent = !squares.length ? 'no squares' : showAll ? `all ${squares.length} squares` :
+      `square ${idx + 1} of ${squares.length} · side (dr, dc) = (${q.dr}, ${q.dc}) · ${q.dr === 0 ? 'grid-aligned' : 'tilted'}`;
+    const axis = squares.filter(q => q.dr === 0).length;
+    $('#d3-result').innerHTML = trees.length > 3000 ? `<p class="note">Too many trees to count here.</p>` :
+      `<div><span class="tag p1">Part 1</span>grid-aligned squares: <b>${axis}</b></div>` +
+      `<div><span class="tag p2">Part 2</span>all squares: <b>${squares.length}</b> <span class="muted">(${squares.length - axis} tilted)</span></div>` +
+      `<p class="note">The thick edge is the side the query starts from: it points right and not up (dc &gt; 0, dr ≥ 0). Turning it 90° gives the other two corners.</p>`;
+  }
+  render();
+})();
+
+</script>
+</body>
+</html>
