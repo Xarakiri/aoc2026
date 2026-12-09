@@ -66,6 +66,12 @@ A position `p` maps to about `2·sqrt(2p)`, so each step roughly takes a square
 root of the position, and even huge positions reach the seed in a handful of
 steps. Positions are `numeric` so nothing overflows.
 
+The copy always comes from an earlier position as long as the seed has at least
+2 letters: the block of step `k` starts at `L + k(k-1)/2 + 1`, and its sources
+end at `2k - 1`, which is smaller whenever `(k-1)(k-4)/2 + L > 0`. With a
+one-letter seed, step 2 would copy a letter that doesn't exist yet, and the
+chase would loop on it.
+
 ## Part 2: add 100000000000000 to the start
 
 The string would be 10¹⁴ letters long, far too big to build, but the chase
